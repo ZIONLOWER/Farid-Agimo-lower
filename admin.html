@@ -319,30 +319,6 @@
     return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
   }
 
-  function buildFullGeoLine(i){
-    if(!i) return 'Localização não informada';
-    if(i.location && i.location.indexOf('País:') === 0) return i.location;
-    const p=[];
-    if(i.country) p.push('País: '+i.country);
-    if(i.continent) p.push('Continente: '+i.continent);
-    if(i.province) p.push('Província: '+i.province);
-    if(i.district) p.push('Distrito: '+i.district);
-    if(i.neighborhood) p.push('Bairro: '+i.neighborhood);
-    return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
-  }
-
-  function buildFullGeoLine(i){
-    if(!i) return 'Localização não informada';
-    if(i.location && i.location.indexOf('País:') === 0) return i.location;
-    const p=[];
-    if(i.country) p.push('País: '+i.country);
-    if(i.continent) p.push('Continente: '+i.continent);
-    if(i.province) p.push('Província: '+i.province);
-    if(i.district) p.push('Distrito: '+i.district);
-    if(i.neighborhood) p.push('Bairro: '+i.neighborhood);
-    return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
-  }
-
   function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
   function toggleSecQuestions(show){document.getElementById('pass-box').style.display=show?'none':'block';document.getElementById('sec-box').style.display=show?'block':'none';}
   function unlockAdmin(){lsSet('fa_adm_fails','0');const mLbl=document.getElementById('central-master-code-lbl');if(mLbl)mLbl.textContent=getActiveMasterCode();document.getElementById('login-screen').classList.add('hidden');updatePlanSummary();renderBlockedClients();initHQ();}
@@ -515,7 +491,8 @@
       base = base.substring(0, base.lastIndexOf('/')+1) + 'index.html';
     }
     const token=encodeURIComponent(btoa(SECRET_SALT+'|OWNER'));
-    window.open(`${base}?owner=${token}`,'_blank');
+    const mCode=encodeURIComponent(getActiveMasterCode());
+    window.open(`${base}?owner=${token}&mcode=${mCode}`,'_blank');
   }
 
   function handleHqMessage(d, conn=null){
