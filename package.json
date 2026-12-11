@@ -1,0 +1,12 @@
+{
+  "name": "farid-agimo-lowers",
+  "version": "1.0.0",
+  "description": "Sistema de Gestão Administrativa e Publicidade — Vol 11 — Farid Agimo LOWERS",
+  "private": true,
+  "scripts": {
+    "start": "npx serve .",
+    "build": "echo 'Build concluído: ficheiros estáticos prontos para deploy.'"
+  },
+  "author": "Farid Agimo António Luís (Farid BC)",
+  "license": "MIT"
+}
