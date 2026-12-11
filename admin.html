@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Central de Controlo — Vol 11 — Farid Agimo LOWERS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#090c14;color:#f3f4f6;font-family:'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  #login-screen{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 20% 20%,rgba(245,158,11,.15),transparent 45%),#06080f;display:flex;align-items:center;justify-content:center;padding:16px}
+  #login-screen.hidden{display:none}
+  .login-card{background:#121724;border:1px solid rgba(250,204,21,.35);border-radius:18px;padding:26px;width:100%;max-width:430px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.8)}
+  .badge{display:inline-block;background:linear-gradient(135deg,#ffd000,#f59e0b);color:#000;font-weight:900;font-size:11px;padding:4px 12px;border-radius:999px;margin-bottom:10px}
+  .inp{width:100%;background:#0a0d15;border:1px solid #2d3748;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;outline:none;margin-bottom:9px}
+  .inp:focus{border-color:#facc15}
+  .btn{background:linear-gradient(135deg,#ffd000,#f59e0b);color:#000;border:none;padding:10px 14px;border-radius:9px;font-size:12.5px;font-weight:900;cursor:pointer}
+  .btn-full{width:100%}
+  .btn-sec{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+  .btn-red{background:#dc2626;color:#fff}
+  .btn-green{background:#16a34a;color:#fff}
+  .btn-blue{background:#2563eb;color:#fff}
+  .err{color:#f87171;font-size:12px;font-weight:700;margin-top:8px;min-height:18px;line-height:1.4}
+  .hint-box{display:none;background:rgba(250,204,21,.12);border:1px solid #facc15;color:#fde047;padding:10px;border-radius:10px;font-size:12px;margin-top:10px;font-weight:700}
+
+  header{background:#111623;border-bottom:1px solid #232b3e;padding:12px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:#1e293b;border:1px solid #334155}
+  .pill.ok{background:rgba(22,163,74,.2);border-color:#16a34a;color:#4ade80}
+  main{padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;max-width:1460px;width:100%;margin:0 auto}
+  .card{background:#121724;border:1px solid #232b3e;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  .card h2{font-size:13.5px;font-weight:900;color:#facc15;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .code-out{background:#090c14;border:1px dashed #facc15;color:#facc15;font-family:monospace;font-size:18px;font-weight:900;text-align:center;padding:12px;border-radius:10px;letter-spacing:1.5px;word-break:break-all}
+  .list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto}
+  .client-row{background:#0b0f19;border:1px solid #242d42;border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+  .client-row.fraud{border-color:#ef4444;background:rgba(220,38,38,.09)}
+  .client-row.pay-req{border-color:#f59e0b;background:rgba(245,158,11,.1)}
+  .row-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .tag{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:6px;background:#1e293b;color:#93c5fd}
+  .tag.trial{background:rgba(37,99,235,.25);color:#60a5fa}
+  .tag.paid{background:rgba(22,163,74,.25);color:#4ade80}
+  .tag.alert{background:rgba(220,38,38,.3);color:#fca5a5}
+  .tag.pending{background:rgba(245,158,11,.3);color:#fde047}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .actions button{padding:6px 10px;font-size:11px;border-radius:6px;border:none;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <span class="badge">👑 CENTRAL DE CONTROLO • FARID AGIMO</span>
+    <h1 style="font-size:19px;margin-bottom:6px">🔒 Acesso Administrativo</h1>
+    <p style="font-size:12px;color:#9ca3af;margin-bottom:14px">Insira o código de administrador para gerir cadastros, aprovações e códigos.</p>
+
+    <div id="pass-box">
+      <input type="password" id="adm-pass" class="inp" placeholder="Código de acesso" onkeydown="if(event.key==='Enter')loginAdmin()">
+      <button type="button" class="btn btn-full" onclick="loginAdmin()">🔓 ENTRAR NA CENTRAL</button>
+      <div id="adm-err" class="err"></div>
+      <div id="adm-hint" class="hint-box">💡 Dica (15 erros): Começa por <strong>A</strong> e termina com <strong>via123</strong> (A*******via123)</div>
+      <button type="button" class="btn btn-sec btn-full" style="margin-top:10px" onclick="toggleSecQuestions(true)">❓ Recuperar com Perguntas de Segurança</button>
+    </div>
+
+    <div id="sec-box" style="display:none;text-align:left">
+      <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;display:block;margin-bottom:4px">1. Onde eu estudei a primeira classe e sala?</label>
+      <input type="text" id="sec-q1" class="inp" placeholder="Ex: Sala ...">
+      <label style="font-size:11.5px;color:#cbd5e1;font-weight:700;display:block;margin-bottom:4px">2. Quem era tio gair?</label>
+      <input type="text" id="sec-q2" class="inp" placeholder="Sua resposta...">
+      <button type="button" class="btn btn-full" onclick="verifySecQuestions()">✅ VALIDAR RESPOSTAS</button>
+      <div id="sec-err" class="err"></div>
+      <button type="button" class="btn btn-sec btn-full" style="margin-top:8px" onclick="toggleSecQuestions(false)">← Voltar ao Código</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="badge" style="margin:0">👑 CENTRAL VOL 11 • FARID AGIMO LOWERS</span>
+    <span id="hq-status" class="pill">🟡 A iniciar servidor HQ...</span>
+    <span class="pill">👥 Online: <strong id="online-count" style="color:#facc15;margin-left:4px">0</strong></span>
+    <span class="pill">💳 Pedidos Pagamento: <strong id="pay-count" style="color:#4ade80;margin-left:4px">0</strong></span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="btn btn-blue" onclick="openOwnerStudio()">🚀 Abrir Estúdio como Proprietário</button>
+    <button type="button" class="btn btn-sec" onclick="reconnectHQ()">🔄 Reconectar HQ</button>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>🔑 Gerador de Códigos por Email & Plano</h2>
+    <p style="font-size:12px;color:#9ca3af">O código funciona <strong>exclusivamente</strong> para o email do cliente e para a validade exata do mês/plano escolhido (respeitando meses de 28, 29, 30 ou 31 dias).</p>
+    <input type="text" id="gen-client-name" class="inp" placeholder="Nome do Cliente">
+    <input type="email" id="gen-client-email" class="inp" placeholder="Email do Cliente (OBRIGATÓRIO para vincular)">
+    <select id="gen-plan" class="inp" onchange="updatePlanSummary()">
+      <option value="1">📅 Mensal (1 Mês civil) — 1.500 MT</option>
+      <option value="3">📅 Trimestral (3 Meses civis) — 4.500 MT</option>
+      <option value="6">📅 Semestral (6 Meses civis) — 9.000 MT</option>
+      <option value="12">📅 Anual (12 Meses civis) — 18.000 MT</option>
+    </select>
+    <div id="gen-plan-info" style="font-size:11.5px;color:#93c5fd;font-weight:700"></div>
+    <div id="gen-code-out" class="code-out">Insira o email e clique em Gerar</div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn" style="flex:1" onclick="generateEmailBoundCode()">⚡ Gerar Código Exclusivo</button>
+      <button type="button" class="btn btn-sec" onclick="copyGeneratedCode()">📋 Copiar</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-blue" style="flex:1" onclick="sendCodeEmail(false)">📧 Enviar p/ Email</button>
+      <button type="button" class="btn btn-sec" style="flex:1" onclick="sendCodeEmail(true)">📬 Abrir no Gmail</button>
+      <button type="button" class="btn btn-green" style="flex:1" onclick="sendCodeWhatsApp()">💬 WhatsApp</button>
+    </div>
+    <div style="font-size:11px;color:#9ca3af;border-top:1px solid #232b3e;padding-top:8px">
+      Código Mestre Universal (qualquer PC sem Central): <strong style="color:#facc15"><span id='central-master-code-lbl'>Deuseamor123</span></strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ Controlo Global & Atualização de Preços</h2>
+    <p style="font-size:12px;color:#9ca3af">Trave o sistema para atualizar preços: cada cliente continua até acabar a recarga e recebe aviso <strong>12 dias antes</strong>.</p>
+    <select id="global-mode" class="inp">
+      <option value="active">🟢 Sistema Normal (Ativo)</option>
+      <option value="pause_after_expiry">⏳ Travar após fim da recarga (Avisar 12 dias antes)</option>
+      <option value="paused_now">⛔ Pausar Imediatamente (Manutenção Geral)</option>
+    </select>
+    <input type="text" id="global-msg" class="inp" value="Aviso: O sistema terá atualização de preços. A sua conta será pausada após o fim da recarga atual.">
+    <button type="button" class="btn" onclick="broadcastGlobalSystemMode()">📡 Aplicar a Todos os Clientes</button>
+    <div id="global-status-txt" style="font-size:11.5px;color:#4ade80;font-weight:700"></div>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h2>💳 Pedidos de Pagamento (Aprovar Entrada Direta — Mensal / Trimestral / Semestral / Anual)</h2>
+    <div id="payments-list" class="list">
+      <div style="color:#64748b;font-size:12.5px;padding:10px">Quando um cliente clicar em "Já Paguei", o pedido aparece aqui para aceitar e liberar 30 dias automaticamente.</div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h2>📡 Clientes Ligados & Cadastros (Dias Restantes Automáticos)</h2>
+    <div id="clients-list" class="list">
+      <div style="color:#64748b;font-size:12.5px;padding:10px">Aguardando clientes abrirem o Vol 11 — Farid Agimo LOWERS...</div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h2>⛔ Clientes Bloqueados / Pausados (Retomar de Onde Parou)</h2>
+    <p style="font-size:12px;color:#9ca3af">Ao bloquear um cliente, os dias restantes ficam congelados. Clique em <strong>Retomar de Onde Parou</strong> para devolver exatamente os dias que faltavam a partir de hoje.</p>
+    <div id="blocked-list" class="list">
+      <div style="color:#64748b;font-size:12.5px;padding:10px">Nenhum cliente bloqueado ou pausado.</div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h2>📖 Manual Oficial em PDF (Fixo na Central)</h2>
+    <p style="font-size:12px;color:#9ca3af">Manual completo em PDF sobre como usar o <strong>index.html</strong>, configurar no OBS Studio e resolver qualquer problema. Fica fixo na Central para abrir, baixar ou enviar aos clientes.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" onclick="openFixedManualPdf()">📄 Abrir Manual PDF</button>
+      <button type="button" class="btn btn-sec" onclick="downloadFixedManualPdf()">⬇️ Baixar Manual PDF</button>
+      <button type="button" class="btn btn-sec" onclick="toggleManualPreview()">👁️ Ver PDF Aqui</button>
+      <button type="button" class="btn btn-green" onclick="sendManualWhatsApp()">💬 Enviar Manual no WhatsApp</button>
+      <button type="button" class="btn btn-blue" onclick="sendManualEmail(false)">📧 Enviar Manual por Email</button>
+      <button type="button" class="btn btn-sec" onclick="sendManualEmail(true)">📬 Enviar Manual via Gmail</button>
+    </div>
+    <iframe id="manual-pdf-preview" style="display:none;width:100%;height:480px;border:1px solid #334155;border-radius:10px;background:#fff;margin-top:8px"></iframe>
+  </div>
+
+
+  <div class="card" style="grid-column:1 / -1;border-color:rgba(56,189,248,.45)">
+    <h2>🔐 Redefinir Códigos Secretos da Própria Central</h2>
+    <p style="font-size:12px;color:#9ca3af">Altere o <strong>Código de Acesso da Central</strong> e o <strong>Código Mestre Universal</strong>. A senha de autorização não é exibida por extenso — pista: começa com <strong style="color:#38bdf8">Z</strong> e termina com <strong style="color:#38bdf8">0</strong> (<code style="color:#38bdf8">Z***********************0</code>).</p>
+    <div id="secret-reset-gate" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#0b0f19;border:1px solid #242d42;border-radius:10px;padding:10px">
+      <input type="password" id="reset-gate-pass" class="inp" style="flex:1;min-width:220px;margin-bottom:0" placeholder="Digite a senha de autorização (pista: Z...0)" onkeydown="if(event.key==='Enter')unlockSecretResetPanel()">
+      <button type="button" class="btn btn-blue" onclick="unlockSecretResetPanel()">🔓 Desbloquear Redefinição</button>
+    </div>
+    <div id="secret-reset-err" class="err" style="margin-top:4px;min-height:0"></div>
+    <div id="secret-reset-panel" style="display:none;flex-direction:column;gap:8px;background:#0b0f19;border:1px solid #334155;border-radius:10px;padding:12px">
+      <label style="font-size:11.5px;color:#cbd5e1;font-weight:700">Novo Código de Acesso da Central (Login Admin):</label>
+      <input type="text" id="new-adm-pass" class="inp" style="margin-bottom:0" placeholder="Novo código de entrada na Central">
+      <label style="font-size:11.5px;color:#cbd5e1;font-weight:700">Novo Código Mestre Universal (Acesso Direto / Proprietário):</label>
+      <input type="text" id="new-master-code" class="inp" style="margin-bottom:0" placeholder="Novo código mestre">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-green" style="flex:1" onclick="saveNewCentralSecretCodes()">💾 Guardar Novos Códigos Secretos</button>
+        <button type="button" class="btn btn-sec" onclick="restoreDefaultCentralSecretCodes()">↩️ Repor Padrão</button>
+        <button type="button" class="btn btn-red" onclick="lockSecretResetPanel()">🔒 Bloquear Secção</button>
+      </div>
+      <div id="secret-reset-status" style="font-size:11.5px;color:#4ade80;font-weight:700"></div>
+    </div>
+
+    <div style="margin-top:8px;background:#0b0f19;border:1px dashed rgba(250,204,21,.5);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+      <strong style="font-size:12px;color:#facc15">🗝️ Recuperar Código por Frase Chave</strong>
+      <p style="font-size:11.5px;color:#9ca3af">Esqueceu o código? Digite a sua frase chave (pista: começa por <strong style="color:#fde047">e</strong> e termina por <strong style="color:#fde047">i</strong> — <code style="color:#fde047">e***********************i</code>) para revelar o seu código.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="recovery-phrase-input" class="inp" style="flex:1;min-width:220px;margin-bottom:0" placeholder="Digite a frase chave de recuperação..." onkeydown="if(event.key==='Enter')recoverCodeByPhrase()">
+        <button type="button" class="btn" onclick="recoverCodeByPhrase()">🗝️ Revelar Código</button>
+      </div>
+      <div id="recovery-phrase-result" style="font-size:12px;font-weight:800;color:#4ade80;min-height:18px"></div>
+    </div>
+  </div>
+
+  <div class="card" style="grid-column:1 / -1">
+    <h2>🚨 Alertas de Fraude, Invasão & Testes Duplicados <button type="button" class="btn btn-sec" style="padding:4px 8px;font-size:10.5px" onclick="clearAlerts()">Limpar</button></h2>
+    <div id="alerts-list" class="list">
+      <div style="color:#64748b;font-size:12.5px;padding:10px">Nenhuma tentativa de fraude detetada.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const _memLS = {}, _memSS = {};
+  function lsGet(k){try{const v=window.localStorage.getItem(k);return v!==null?v:(_memLS[k]!==undefined?_memLS[k]:null);}catch(e){return _memLS[k]!==undefined?_memLS[k]:null;}}
+  function lsSet(k,v){_memLS[k]=String(v);try{window.localStorage.setItem(k,String(v));}catch(e){}}
+  function lsDel(k){delete _memLS[k];try{window.localStorage.removeItem(k);}catch(e){}}
+  function ssGet(k){try{const v=window.sessionStorage.getItem(k);return v!==null?v:(_memSS[k]!==undefined?_memSS[k]:null);}catch(e){return _memSS[k]!==undefined?_memSS[k]:null;}}
+  function ssSet(k,v){_memSS[k]=String(v);try{window.sessionStorage.setItem(k,String(v));}catch(e){}}
+  function ssDel(k){delete _memSS[k];try{window.sessionStorage.removeItem(k);}catch(e){}}
+  function createSafeChannel(name){try{if(typeof BroadcastChannel!=='undefined')return new BroadcastChannel(name);}catch(e){}return {postMessage:function(){},onmessage:null};}
+  function safeCopyText(val,msg){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){if(msg)alert(msg);}).catch(function(){fallbackCopy(val,msg);});return;}}catch(e){}fallbackCopy(val,msg);}
+  function fallbackCopy(val,msg){try{const ta=document.createElement('textarea');ta.value=val;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');ta.remove();if(msg)alert(msg);}catch(e){if(msg)alert(msg+'\n'+val);}}
+
+  const DEFAULT_ADMIN_PASS="Agimoesilvia123";
+  const DEFAULT_MASTER_CODE="Deuseamor123";
+  const SECRET_RESET_AUTH_PASS="Zionmidia68eFarideagimo90";
+  const RECOVERY_KEY_PHRASE="eu esqueci o meu codigo daqui";
+  function makeEdgeHint(val){
+    const s=String(val||'');
+    if(!s) return '';
+    if(s.length===1) return s;
+    return s[0] + '*'.repeat(Math.min(24, Math.max(3, s.length-2))) + s[s.length-1];
+  }
+  function getActiveAdminPass(){return lsGet('fa_custom_admin_pass')||DEFAULT_ADMIN_PASS;}
+  function getActiveMasterCode(){return lsGet('fa_custom_master_code')||DEFAULT_MASTER_CODE;}
+  let secretResetUnlocked=false;
+  function unlockSecretResetPanel(){
+    const inp=document.getElementById('reset-gate-pass');
+    const err=document.getElementById('secret-reset-err');
+    const panel=document.getElementById('secret-reset-panel');
+    if(!inp||!err||!panel)return;
+    if(inp.value.trim()===SECRET_RESET_AUTH_PASS){
+      secretResetUnlocked=true;
+      err.textContent='';
+      panel.style.display='flex';
+      document.getElementById('new-adm-pass').value=getActiveAdminPass();
+      document.getElementById('new-master-code').value=getActiveMasterCode();
+      document.getElementById('secret-reset-status').textContent='✅ Autorizado com sucesso. Pode redefinir os códigos secretos da Central.';
+    }else{
+      secretResetUnlocked=false;
+      panel.style.display='none';
+      err.textContent='❌ Senha de autorização incorreta (pista: ' + makeEdgeHint(SECRET_RESET_AUTH_PASS) + ').';
+    }
+  }
+  function lockSecretResetPanel(){
+    secretResetUnlocked=false;
+    const g=document.getElementById('reset-gate-pass');
+    const p=document.getElementById('secret-reset-panel');
+    const s=document.getElementById('secret-reset-status');
+    if(g)g.value='';
+    if(p)p.style.display='none';
+    if(s)s.textContent='';
+  }
+  function saveNewCentralSecretCodes(){
+    const g=document.getElementById('reset-gate-pass');
+    if(!secretResetUnlocked || !g || g.value.trim()!==SECRET_RESET_AUTH_PASS){
+      alert('É necessário validar a senha de autorização (pista: ' + makeEdgeHint(SECRET_RESET_AUTH_PASS) + ') para guardar novos códigos secretos.');
+      return;
+    }
+    const na=(document.getElementById('new-adm-pass').value||'').trim();
+    const nm=(document.getElementById('new-master-code').value||'').trim();
+    if(na.length<4){alert('O novo código da Central deve ter pelo menos 4 caracteres.');return;}
+    if(nm.length<4){alert('O novo código mestre deve ter pelo menos 4 caracteres.');return;}
+    lsSet('fa_custom_admin_pass',na);
+    lsSet('fa_custom_master_code',nm);
+    document.getElementById('secret-reset-status').textContent='✅ Novos códigos secretos guardados com sucesso na Central!';
+    alert('✅ Códigos secretos da Central atualizados!');
+  }
+  function restoreDefaultCentralSecretCodes(){
+    const g=document.getElementById('reset-gate-pass');
+    if(!secretResetUnlocked || !g || g.value.trim()!==SECRET_RESET_AUTH_PASS){
+      alert('É necessário validar a senha de autorização (pista: ' + makeEdgeHint(SECRET_RESET_AUTH_PASS) + ') para repor os códigos padrão.');
+      return;
+    }
+    lsDel('fa_custom_admin_pass');
+    lsDel('fa_custom_master_code');
+    document.getElementById('new-adm-pass').value=DEFAULT_ADMIN_PASS;
+    document.getElementById('new-master-code').value=DEFAULT_MASTER_CODE;
+    document.getElementById('secret-reset-status').textContent='↩️ Códigos secretos repostos para os valores padrão.';
+  }
+  function recoverCodeByPhrase(){
+    const inp=document.getElementById('recovery-phrase-input');
+    const out=document.getElementById('recovery-phrase-result');
+    if(!inp||!out)return;
+    const typed=norm(inp.value);
+    if(typed===norm(RECOVERY_KEY_PHRASE)){
+      const admPass=getActiveAdminPass();
+      const mCode=getActiveMasterCode();
+      out.style.color='#4ade80';
+      out.innerHTML='✅ Frase chave confirmada! • Código Central: <code>' + admPass + '</code> (pista: ' + makeEdgeHint(admPass) + ') • Código Mestre: <code>' + mCode + '</code> (pista: ' + makeEdgeHint(mCode) + ')';
+    }else{
+      out.style.color='#f87171';
+      out.textContent='❌ Frase chave incorreta. Pista: começa por "' + RECOVERY_KEY_PHRASE[0] + '" e termina por "' + RECOVERY_KEY_PHRASE[RECOVERY_KEY_PHRASE.length-1] + '" (' + makeEdgeHint(RECOVERY_KEY_PHRASE) + ').';
+    }
+  }
+  const SECRET_SALT=atob("RkFSSUQgQUdJTU8gTE9XRVJTIDIwMjY=");
+  const ADMIN_PEER_ID="farid-agimo-lowers-hq-2026";
+  const PEER_CONFIG={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0,pingInterval:2000,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun3.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+
+  let failCount=Number(lsGet('fa_adm_fails')||'0');
+  let hqPeer=null, clients=new Map(), paymentRequests=new Map(), lastGeneratedCode="";
+  const hqChannel = createSafeChannel('farid_agimo_hq_channel');
+
+
+  function buildFullGeoLine(i){
+    if(!i) return 'Localização não informada';
+    if(i.location && i.location.indexOf('País:') === 0) return i.location;
+    const p=[];
+    if(i.country) p.push('País: '+i.country);
+    if(i.continent) p.push('Continente: '+i.continent);
+    if(i.province) p.push('Província: '+i.province);
+    if(i.district) p.push('Distrito: '+i.district);
+    if(i.neighborhood) p.push('Bairro: '+i.neighborhood);
+    return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
+  }
+
+  function buildFullGeoLine(i){
+    if(!i) return 'Localização não informada';
+    if(i.location && i.location.indexOf('País:') === 0) return i.location;
+    const p=[];
+    if(i.country) p.push('País: '+i.country);
+    if(i.continent) p.push('Continente: '+i.continent);
+    if(i.province) p.push('Província: '+i.province);
+    if(i.district) p.push('Distrito: '+i.district);
+    if(i.neighborhood) p.push('Bairro: '+i.neighborhood);
+    return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
+  }
+
+  function buildFullGeoLine(i){
+    if(!i) return 'Localização não informada';
+    if(i.location && i.location.indexOf('País:') === 0) return i.location;
+    const p=[];
+    if(i.country) p.push('País: '+i.country);
+    if(i.continent) p.push('Continente: '+i.continent);
+    if(i.province) p.push('Província: '+i.province);
+    if(i.district) p.push('Distrito: '+i.district);
+    if(i.neighborhood) p.push('Bairro: '+i.neighborhood);
+    return p.length ? p.join(' • ') : (i.location || 'Localização não informada');
+  }
+
+  function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
+  function toggleSecQuestions(show){document.getElementById('pass-box').style.display=show?'none':'block';document.getElementById('sec-box').style.display=show?'block':'none';}
+  function unlockAdmin(){lsSet('fa_adm_fails','0');const mLbl=document.getElementById('central-master-code-lbl');if(mLbl)mLbl.textContent=getActiveMasterCode();document.getElementById('login-screen').classList.add('hidden');updatePlanSummary();renderBlockedClients();initHQ();}
+
+  function loginAdmin(){
+    const v=document.getElementById('adm-pass').value.trim();
+    if(v===getActiveAdminPass()) unlockAdmin();
+    else{
+      failCount++; lsSet('fa_adm_fails',String(failCount));
+      document.getElementById('adm-err').textContent=`❌ Código incorreto (${failCount}/15 tentativas).`;
+      if(failCount>=15) document.getElementById('adm-hint').style.display='block';
+    }
+  }
+
+  function verifySecQuestions(){
+    const q1=norm(document.getElementById('sec-q1').value), q2=norm(document.getElementById('sec-q2').value);
+    if(q1.includes('6') && q2.includes('falecido') && q2.includes('irmao') && q2.includes('pai')) unlockAdmin();
+    else document.getElementById('sec-err').textContent='❌ Respostas incorretas.';
+  }
+
+  function formatYYMMDD(d){return `${String(d.getFullYear()).slice(-2)}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;}
+  function computeEmailSig(y,rand,email){
+    const str=`${y}|${rand}|${email.trim().toLowerCase()}|${SECRET_SALT}`;
+    let h1=0x811c9dc5, h2=0x9e3779b9, h3=0x1b873593;
+    for(let i=0;i<str.length;i++){
+      const c=str.charCodeAt(i);
+      h1=Math.imul(h1^c,0x01000193);
+      h2=Math.imul(h2^c,0x85ebca6b);
+      h3=Math.imul(h3^(c+i),0xc2b2ae35);
+    }
+    const p1=((h1>>>0)^(h2>>>0)).toString(36).toUpperCase().replace(/[^A-Z0-9]/g,'');
+    const p2=((h2>>>0)^(h3>>>0)).toString(36).toUpperCase().replace(/[^A-Z0-9]/g,'');
+    return (p1+p2+'X9K2M7P4').slice(0,8);
+  }
+
+  const BASE_MONTHLY_PRICE = 1500;
+  const PLAN_CATALOG = {
+    1:  { label: 'Mensal (1 Mês civil)',     months: 1,  price: BASE_MONTHLY_PRICE * 1 },
+    3:  { label: 'Trimestral (3 Meses)',     months: 3,  price: BASE_MONTHLY_PRICE * 3 },
+    6:  { label: 'Semestral (6 Meses)',      months: 6,  price: BASE_MONTHLY_PRICE * 6 },
+    12: { label: 'Anual (12 Meses)',         months: 12, price: BASE_MONTHLY_PRICE * 12 }
+  };
+  const MANUAL_PDF_B64 = "JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgaHR0cDovL3d3dy5yZXBvcnRsYWIuY29tCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUiAvRjMgNCAwIFIgL0Y0IDYgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0Jhc2VGb250IC9IZWx2ZXRpY2EtQm9sZCAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjIgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iago0IDAgb2JqCjw8Ci9CYXNlRm9udCAvWmFwZkRpbmdiYXRzIC9OYW1lIC9GMyAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjUgMCBvYmoKPDwKL0NvbnRlbnRzIDExIDAgUiAvTWVkaWFCb3ggWyAwIDAgNTk1LjI3NTYgODQxLjg4OTggXSAvUGFyZW50IDEwIDAgUiAvUmVzb3VyY2VzIDw8Ci9Gb250IDEgMCBSIC9Qcm9jU2V0IFsgL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSSBdCj4+IC9Sb3RhdGUgMCAvVHJhbnMgPDwKCj4+IAogIC9UeXBlIC9QYWdlCj4+CmVuZG9iago2IDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLU9ibGlxdWUgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0Y0IC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNyAwIG9iago8PAovQ29udGVudHMgMTIgMCBSIC9NZWRpYUJveCBbIDAgMCA1OTUuMjc1NiA4NDEuODg5OCBdIC9QYXJlbnQgMTAgMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjggMCBvYmoKPDwKL1BhZ2VNb2RlIC9Vc2VOb25lIC9QYWdlcyAxMCAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjkgMCBvYmoKPDwKL0F1dGhvciAoRmFyaWQgQWdpbW8gXChGYXJpZCBCQ1wpIFwyMDQgWmlvbiBNdWx0aW1cMzU1ZGlhKSAvQ3JlYXRpb25EYXRlIChEOjIwMjYxMjA4MTU1OTE2KzAwJzAwJykgL0NyZWF0b3IgKFwodW5zcGVjaWZpZWRcKSkgL0tleXdvcmRzICgpIC9Nb2REYXRlIChEOjIwMjYxMjA4MTU1OTE2KzAwJzAwJykgL1Byb2R1Y2VyIChSZXBvcnRMYWIgUERGIExpYnJhcnkgLSB3d3cucmVwb3J0bGFiLmNvbSkgCiAgL1N1YmplY3QgKFwodW5zcGVjaWZpZWRcKSkgL1RpdGxlIChNYW51YWwgT2ZpY2lhbCBcMjA0IEZhcmlkIEFnaW1vIExPV0VSUyBQUk8pIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKMTAgMCBvYmoKPDwKL0NvdW50IDIgL0tpZHMgWyA1IDAgUiA3IDAgUiBdIC9UeXBlIC9QYWdlcwo+PgplbmRvYmoKMTEgMCBvYmoKPDwKL0ZpbHRlciBbIC9BU0NJSTg1RGVjb2RlIC9GbGF0ZURlY29kZSBdIC9MZW5ndGggMjkxNgo+PgpzdHJlYW0KR2F1SE0/JCJebCZxME1Ya2JoWUdRRDxYV0tccVUjYi5HKSpRbURSRWI/LFtlWkJCcjVKbjQ+UmhwV2VxS0ZybUlXMENkM1YhMWJObDBkJFYsRSM3bj1TYWdFTGQiU3RfaTcqTjlwNkd0WTJSZ2lTdXNHUmhwOENzOSRdN2RnWmRHQUYpQWc5NDtXJUpEPWk4KmwuXWJEQT0xKnVHUmU8VlpQNFVkOk4jJkVDdGowdDRoYkhpQXEtR0BIOTNbV1NuUkM6ZyxtV3UtLUlqM0pZY0RMWTZFR2hySFhHNUQjTSpkPFNMRjdBaF5zMlU7PzZRX2lYO0E/YSVMRzFgP25eZEgkZEc/Nj4mNl1qXVRbZkJxVTpmQmk7Yyk+ciVSbmRbTVBdM05KRDNZKkU/TU85LikuI0BAT1BrO01CaW9oST1Ga2UkZSpIYi1PZDx0UE5LVklHRy1bSTguQEFISEI9UVYpPkRYTSJtOzVUcHBSPj4rS0wkLTtDOlxhYWc1PGgjJm1vPztKW2FES2ZSaDlAQUAoUSNfPS0uXV5WX1JkWWJcWHVwJ1JIWT5xZiYtOkhTMylmKlJGL2MpRmhvI1E7SmokOV1cKURIJmIrPWRAYzpyJTkjVXBnQjNsNydzVjhsTmYlLSJDS0QqM0Y6R2tIZjQsZk5SOUk5RlhaXkgkIWhEViJUZS9eNHA9Uj8iY1phJ2xTLWAnck8xcWlEXS9yRHAuIjwtZzcyIyVyVmkjQVdSYENSRD9TW207O0cyPWwhaGM/JCJeUW4pQmNJLyxcJlZRKGhzc1F0YDIqYC4/R0pvI1MwOjpZV1JIIXE4QDpdPGIrcV5gKFBYNiZiTUFeMWchV05ZLzdNYlw/I2RETm1RKHFXJF0qOGxVNEJXWFVVYSwqOz5QK29HU1xEbjYra0Y6USlcZmkvNDxOUS1AKk1uXTQzTzxIQEknaS04STUiaC5GXy5YLChkdWswWzBTbycqYiVQVjsoXHFiazpjaDBuXTRtazQmNUEiJFhlOXMzYCg0RVg+NUVxYFEkRztqYzhePiVJPV9dalJfLGovbEZMbDtaRUxEMFszUT4pYmA+dTBUUUpFP0lrXWpRRDk6NS43SSgrRkoyJWM+Vjs5YC07WjhYQT4nLTlZJGQsX3VONipQX29KanJpVnNWY2xibWdbPEhdYCkucWVsVSZVSzhwTGM8J2g/RCw5YytxSUpWYFdCUldkSmclMzM0bFJJZlxrXFIoNW1vRjguM1cqOmk/XC48W1lKMCteQCclRiNVKVItLSwkWzBdP04pcFZIcCY3N3JpYU5dQl5JTEhuZzJkJSU+SjxlKkBNdCpqSmQxZnA7MF1mTWpxSiFdKmk2akludFU2QmxTYSQkMERpNFpPKFIyci5uUmM+UWtML3RkVEpENkFyKzZFWDgjQ05cb05sXC8nJ2MtJiQrb2NbUlFwTTRZIiVnSlFML01GbyEsbWtFJmRoXy5HYExAOW9RQi4tYGgsQUthdGIkKUY3J2pLOyIuQmNOdDRGPSg4LExtPldHUjxXV2VgbS1yM25YVCE9J0dhb2pVNV1KUzlMXTM+UXNgLUE/KWc8cm4ldUpaQklHOEYuIl1fRGgsJCgvNFlQLy1XI21jVmBfK0U4V0tpTFBFbjwqaUteTXJgOipOKmBUXSE9aywyaHNVVFVBRWduYUxdNi9SIT4wLjtxaypLVEc6PzwjSlY8VkxJU11VRjNJbiFua0hJOCJlaTdwTkhwXjYsUFNEOGspI1daRDg4Ki0+cUcuV1xLQjIhMSg3LklYMmlpMCpiUjJbX2EsYj1COT1rNWxkRjotQG5fQVlrZ0pySWhOSS5lKC9RI09kSlM6ZltdSXRBQlxSI0FHLD0qLT5wcnM2IVRXVVZTPVdoKiVMZyZKJWw7S1knRW8hXGQhUlswZ1x1IUgxRCMzJTFxMlJTb0gsaWErZUEiLWQsP01RRFtGVSpRKFxqUjRJIVsoO1kpMmImY0VlKDFpPW42YHByPkYrY1JZIk5OXTssbS4hUWQ3NiZgKXUvXytgKXB1cDVkY2xYLW5mTHReM2xiV2NJN29FQionJi1ccFpROFlXO1tdVEJRKnVhZzRjJEw/K05YKS0vakorQzEjNlhqLEJlSlx1Ijhrc2VTTS82ISo3YlZEaidcRjluWjVqKmxcLjphdXNtQyM4R1UmWFp1W0JmNEMxMk1YMy1PNWklSEdNQF1YUj5nKilpMWs3PCs7YidVOXFcIV4vZi0iKk5eLVQvS0szRVQxbkIkL2cyczVYPEdYMmxCcFBSbDBeNCQtWm06TF0mSlVXU207UCckZltlRTNyMlx0VGZKRU5hTEInMHEiZDQhKzdDbTAlJ0tqdClyMChfLjBiYUhec0IlNV9zY1w2XTVmKEhdXDgibGozVldkIildZUkvTHReUjFXREZYa1pUVkEtMzw7JmBmbiUpQCcrQlA/UTYmVldwJlFDKD1rSyJldCgwN0sqI2M4NFFXN2JlXjxmMS5pRUNMZ3IhYlY0cm1PVStgKmkiPVdWQiZLWTFfP05LQUdMTidzQVshbzVUMFBaJiV1W00lYWFRNTxDPiEqV05QSk0zYFxkcTlPOW9DIm1WTCYkJzUzK0IhOEZJT15VbCI5IzoocyZJLzVYYi9AUC4kRTtmQmlMIUsqZj5VLkVsT1FAJTU1Pi05VFFSZyMmOWY1RTMuKmdXRlhpLElXKUNnJlJOci1eakVaKmdYVmBoZnJ1ImxVQWA/ZkMwIyNrLT00WGpRdGImXGBLJ3NhVjphSVIlNWQ7Ozk2QlJZZzdTZlFWbjQ8P1pgVkJvXTE/W3EsbVBqL0lPXzs+SlMwZWtaZzFNPUp1SFwvXW1hIVdfYWQ8Uy5EO20jZShfWDI0QztcPjdUOTQkZUZEbUMyamBbaz1ecVc6KSNgTlxlSmdmRjxlJyshLlczWUwkZVMvPW5nYkYiS1RqXlI9ZSFaP1JMLGArI3AuUjRWWkxuQStlRSE9XVZgbHApOEMmLz5sUkFOKkcrVWooUjRrZjE0ampeSzZrJCpOQWRdNSNBR1o+ZTswQGZrVyRwQSNya18yXUdDMHMxIiclX3UnR3VUWTpaVUM6ajVabzxxJDtELyg6WmYrbjk2NjNVJ1YrIWssc2NmaHA6SUVHJnQqUjlfSEAhbmU7clJ0YChEUjlAaThsUzNfZ1kqKS9ZdDpcYmtSI3FcVDZiMGdBZW4iQz9sR1BZYlhRZikmPm0xbm5pR10nI0M4PEE2UXE7IS07KWRuM08/UFFaTiYhdVpUZSVxNFtTJk0pPF1OUU0sQ2w5O21qPTMobD41U1xWKFFgRm9tclVXc0xZSkdwOU9aW2goWmI8YmJWclsyIWssT0ZmJWs2MlUkPzNEWTo9VFhIPi9CQ0JLMipyK3UhSlVoST9TalJUR0xLW29hRyxrU2wrS15dc1AsXWkoRlxHY0dbT1VvUjBlamZoLj0xbmRxSWo/cSQmMWhZKkEtcGdVTGNIV1BYaU9wTFpLYWJoZSlNblRgbktZVXIrPyVeW11DR0NFY1FSUnBRKDFaL0BUW0E+W3RQRTdzZjoiTVM0KUBhaCJqRTpeJWFzMDxXbyxwLjw9Ni51NnAjQzhuWmVtWFozcXBtRXJlaDtANz8/ZC4wJCQnMTZZQmBaQz4sIjQ0YyElSDdlLCFJQGAjXiIsJ1VGRSJAJCoiK3FULERmOkdVRC8oPS5vK2shYmQicmU5NkprVSQoQTN1Tk0jNmw6Q0syTEJndUw2Z2RnPys/KG1aL2kpQzRtPy90RE8/RDZvY2ohaDZ0OTU+UkVLdFYhYWkhNHJATzAyN2BPMHFuTD1qZ28/MTZEXGJcc3E2aSFhTWNNZT8kOGNoMH4+ZW5kc3RyZWFtCmVuZG9iagoxMiAwIG9iago8PAovRmlsdGVyIFsgL0FTQ0lJODVEZWNvZGUgL0ZsYXRlRGVjb2RlIF0gL0xlbmd0aCA5OTYKPj4Kc3RyZWFtCkdhdG04Z04pJSwmOk4vM2xyLUR0QGdFbSYhOzA8bFs/PlhbPlxuJCNhbV1KMj9qUi0yMEkycFxxPilYNU1LVTJVajY6KSZmYFxOPUhkOycsMTgrRUhyYmwqRVhBVzAlKSkpUWIlQnRYVk9NNjcnRlM5RmdgXm4yV2pXYGlbLW1fZDQjay1fLDhKSUxnIVtRL20sV3UiVj5ZJlA6Wk82LkknVlt1LGNGJjBZVHFTYDFGLEhARCkrLFthJzd1LGNLX0IrN2pNNmBKYmtNYyciXUM9WihoWVRuLlAuR2g3bU9waGEhMWtaJ0ppR3BWWC5fKVUnSlg8R0o7cDgpXDVwcSwycU0jalRgPDk8LEhJaj5CTF0ySWZlaj44NUVbbkMzPVpEN2xHO1RcUmldZzhROCtSNy1yZHM2Y3FKMSppOUo+UVFBMXBIVSlgakQza1JKMnBPWD1lZVUvZl45WitMPWZoRSIvLmMmUUhBREc5MHI6QTcqJTVbM0xDRyJdI11JT1NxWFZMT2cwOmZDMSVOPEBjV0FGRythcyUocSVbSDMyOiMkWFlmVk86OzhBP2VlWlJOVi4oNDhgIUhXK0ljOVU/MDtqO142Wk1CSjFsdUs/SmZgYjcpS2gjIVBAdE8/bkZtdHQsJE48Ny5HXCpSRUdxYlNxREhtOXRYJDN0SSQ6ZSVmN2NzR2cvMm5tT2k5ZldhLWE8MlpENlxCPTM6dUxdXGQlJnRcYyZoKCdMLWByWmkpYm8ySSJwSi1mRmFXLltONClxXCUwJkkhLUlkJHJtRDJAVm86IkBkX0VMOShmc1RjPCJzYzo9LVZVWCVDKzIlOztkKzBqPlNyUlVgRjwnQlNuJDsrJWYkZiwoVURmSXBkZVEsVE5Sb0kjKVBiX1NrWFhhdC4vSCVJQDJMUT91L1ZfXU9VVDc0TE4uIzEpZl5fTGBcWlI1JDdNczZVWF5PTmtkNDs8aSRsY29PNkwnJmRxaTFZKy4+KWA0NHIqVkxgYG8uZ2BTNUAlSmhxXUIpODtEXkxJN0w/VyUsXDkhMV9OS1w/R0F1LixUNXAzS15wZj5DNypISmtXTWwnJy4lWywqcWM6UEZrWiRXY11RMGdqbk84ayl1TGtWUj8vc2lmNlIscC9vQl03KXVMI0A5WjVBZmJAQi8qOiNlLU5eMy03X2UicEVSSVJqIUFTMUFpRmRnbEIyKFMqJmc9KU9PWk4lInIhRyxCJyRsWnJsUEVpRD5UY3FGTlQ9UlUybVxiO2FTWSNsMCpYOWhIMnFWKm9FUDJRM0BJKVE1YjZla2YkbWYyMzBSIWYndDVmODN+PmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDEzCjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDA3MyAwMDAwMCBuIAowMDAwMDAwMTM0IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDM1MyAwMDAwMCBuIAowMDAwMDAwNDM2IDAwMDAwIG4gCjAwMDAwMDA2NDEgMDAwMDAgbiAKMDAwMDAwMDc1NiAwMDAwMCBuIAowMDAwMDAwOTYxIDAwMDAwIG4gCjAwMDAwMDEwMzAgMDAwMDAgbiAKMDAwMDAwMTM3NyAwMDAwMCBuIAowMDAwMDAxNDQzIDAwMDAwIG4gCjAwMDAwMDQ0NTEgMDAwMDAgbiAKdHJhaWxlcgo8PAovSUQgCls8OGRlNmFiZjk1MjQzZmRjZjJkZjMzMDFiMzU5ZTYwODY+PDhkZTZhYmY5NTI0M2ZkY2YyZGYzMzAxYjM1OWU2MDg2Pl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKGh0dHA6Ly93d3cucmVwb3J0bGFiLmNvbSkKCi9JbmZvIDkgMCBSCi9Sb290IDggMCBSCi9TaXplIDEzCj4+CnN0YXJ0eHJlZgo1NTM4CiUlRU9GCg==";
+  let lastGeneratedMeta = null;
+
+  function addCalendarMonths(baseDate, months){
+    const d = new Date(baseDate.getTime());
+    const origDay = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + Number(months || 1));
+    const lastDayOfTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(origDay, lastDayOfTargetMonth));
+    return d;
+  }
+
+  function formatDatePT(d){
+    return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+  }
+
+  function buildCodeForDate(email, targetDate){
+    const y=formatYYMMDD(targetDate), chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let rand=''; for(let i=0;i<4;i++) rand+=chars[Math.floor(Math.random()*chars.length)];
+    const days = Math.max(1, Math.round((targetDate.getTime() - Date.now()) / 86400000));
+    return {code:`FA-${y}-${rand}-${computeEmailSig(y,rand,email)}`, exp:y, dateStr:formatDatePT(targetDate), days};
+  }
+
+  function buildCodeForEmail(email, months=1){
+    const m = PLAN_CATALOG[months] ? Number(months) : 1;
+    const target = addCalendarMonths(new Date(), m);
+    const res = buildCodeForDate(email, target);
+    return {...res, months: m, plan: PLAN_CATALOG[m]};
+  }
+
+  function updatePlanSummary(){
+    const sel = document.getElementById('gen-plan');
+    const info = document.getElementById('gen-plan-info');
+    if(!sel || !info) return;
+    const m = Number(sel.value) || 1;
+    const plan = PLAN_CATALOG[m] || PLAN_CATALOG[1];
+    const expDate = addCalendarMonths(new Date(), m);
+    const days = Math.max(1, Math.round((expDate.getTime() - Date.now()) / 86400000));
+    info.textContent = `📆 Validade: até ${formatDatePT(expDate)} (${days} dias reais do calendário) • Valor: ${plan.price.toLocaleString('pt-PT')} MT`;
+  }
+
+  function generateEmailBoundCode(){
+    const email=document.getElementById('gen-client-email').value.trim().toLowerCase();
+    if(!email||!email.includes('@')){alert('Insira o email do cliente para gerar o código exclusivo!');return;}
+    const months = Number((document.getElementById('gen-plan')||{}).value) || 1;
+    const res=buildCodeForEmail(email, months);
+    lastGeneratedCode=res.code;
+    lastGeneratedMeta={...res, email};
+    document.getElementById('gen-code-out').textContent=lastGeneratedCode;
+    updatePlanSummary();
+  }
+
+  function copyGeneratedCode(){if(!lastGeneratedCode){generateEmailBoundCode();if(!lastGeneratedCode)return;}safeCopyText(lastGeneratedCode,'Código copiado: '+lastGeneratedCode);}
+
+  function sendCodeWhatsApp(){
+    if(!lastGeneratedCode){generateEmailBoundCode();if(!lastGeneratedCode)return;}
+    const nm=document.getElementById('gen-client-name').value.trim(), em=document.getElementById('gen-client-email').value.trim();
+    const meta=lastGeneratedMeta||{plan:PLAN_CATALOG[1],dateStr:'',days:30};
+    const msg=`Olá${nm?' '+nm:''}! O seu código exclusivo do *Vol 11 — Farid Agimo LOWERS* — Plano *${meta.plan.label}* (${meta.plan.price.toLocaleString('pt-PT')} MT, válido até *${meta.dateStr}* / ${meta.days} dias, exclusivo para o email *${em}*) é:\n\n*${lastGeneratedCode}*\n\nObrigado pela preferência!`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
+  }
+
+  function sendCodeEmail(useGmailWeb=false){
+    if(!lastGeneratedCode){generateEmailBoundCode();if(!lastGeneratedCode)return;}
+    const nm=document.getElementById('gen-client-name').value.trim(), em=document.getElementById('gen-client-email').value.trim();
+    if(!em||!em.includes('@')){alert('Insira o email do cliente primeiro!');return;}
+    const meta=lastGeneratedMeta||{plan:PLAN_CATALOG[1],dateStr:'',days:30};
+    const subject=`Código de Acesso Exclusivo — Vol 11 — Farid Agimo LOWERS (${meta.plan.label})`;
+    const body=`Olá${nm?' '+nm:''},\n\nSegue o seu código de acesso exclusivo ao Vol 11 — Farid Agimo LOWERS PRO:\n\nCódigo: ${lastGeneratedCode}\nPlano: ${meta.plan.label} (${meta.plan.price.toLocaleString('pt-PT')} MT)\nValidade: até ${meta.dateStr} (${meta.days} dias)\nEmail vinculado: ${em}\n\nIMPORTANTE: Este código funciona exclusivamente para o email acima e para este período.\n\nAtenciosamente,\nFarid Agimo (Farid BC) — Zion Multimídia`;
+    if(useGmailWeb){
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(em)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,'_blank');
+    }else{
+      window.location.href=`mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+  }
+
+  function getManualPdfBlobUrl(){
+    const bin=atob(MANUAL_PDF_B64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    return URL.createObjectURL(blob);
+  }
+  function openFixedManualPdf(){window.open(getManualPdfBlobUrl(),'_blank');}
+  function downloadFixedManualPdf(){
+    const a=document.createElement('a');
+    a.href=getManualPdfBlobUrl();
+    a.download='Manual_Farid_Agimo_LOWERS.pdf';
+    a.click();
+  }
+  function toggleManualPreview(){
+    const fr=document.getElementById('manual-pdf-preview');
+    if(!fr)return;
+    if(fr.style.display==='none'){
+      if(!fr.src) fr.src=getManualPdfBlobUrl();
+      fr.style.display='block';
+    }else{
+      fr.style.display='none';
+    }
+  }
+  function buildManualQuickText(nm){
+    return `Olá${nm?' '+nm:''}! Segue o Manual Oficial do *Vol 11 — Farid Agimo LOWERS PRO*:\n\n1) Abra o ficheiro index.html no Chrome ou Edge.\n2) Preencha o seu Nome Completo e Email (o mesmo do seu código) e ative a licença.\n3) Copie o link exclusivo no botão "Copiar OBS".\n4) No OBS Studio: adicione "Fonte de Navegador", deixe "Ficheiro local" DESMARCADO, cole o link em URL (1920x1080) e clique OK.\n5) Prepare tudo na Antevisão (PVW) e clique em "EXIBIR TODAS (F2)" para mandar para a live.\n\n(Estou a enviar também o ficheiro PDF completo: Manual_Farid_Agimo_LOWERS.pdf)`;
+  }
+  function sendManualWhatsApp(){
+    const nm=document.getElementById('gen-client-name').value.trim();
+    downloadFixedManualPdf();
+    window.open(`https://wa.me/?text=${encodeURIComponent(buildManualQuickText(nm))}`,'_blank');
+  }
+  function sendManualEmail(useGmailWeb=false){
+    const nm=document.getElementById('gen-client-name').value.trim();
+    const em=document.getElementById('gen-client-email').value.trim();
+    const subject='Manual Oficial de Utilização — Vol 11 — Farid Agimo LOWERS PRO (PDF)';
+    const body=buildManualQuickText(nm)+'\n\nAnexo: Manual_Farid_Agimo_LOWERS.pdf\n\nSuporte: Farid Agimo (Farid BC) — +258 87 818 1390';
+    downloadFixedManualPdf();
+    if(useGmailWeb){
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(em)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,'_blank');
+    }else{
+      window.location.href=`mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+  }
+
+  function openOwnerStudio(){
+    let base = location.href.split('?')[0].split('#')[0];
+    if(base.toLowerCase().endsWith('admin.html')){
+      base = base.slice(0, -'admin.html'.length) + 'index.html';
+    }else{
+      base = base.substring(0, base.lastIndexOf('/')+1) + 'index.html';
+    }
+    const token=encodeURIComponent(btoa(SECRET_SALT+'|OWNER'));
+    window.open(`${base}?owner=${token}`,'_blank');
+  }
+
+  function handleHqMessage(d, conn=null){
+    if(!d || typeof d !== 'object') return;
+    if(d.type==='hello' || d.type==='heartbeat'){
+      const prev = clients.get(d.userId);
+      const mergedInfo = Object.assign({}, (prev && prev.info) || {}, d);
+      clients.set(d.userId, {conn: conn || (prev && prev.conn) || null, info: mergedInfo, lastSeen: Date.now()});
+      if(conn && conn.open){
+        const gm=lsGet('fa_global_mode')||'active', gmsg=lsGet('fa_global_msg')||'';
+        if(gm!=='active') try{conn.send({type:'sys_state',mode:gm,message:gmsg});}catch(e){}
+      }
+      renderClients();
+    }else if(d.type==='goodbye'){
+      if(d.userId && clients.has(d.userId)){
+        clients.delete(d.userId);
+        renderClients();
+      }
+    }else if(d.type==='payment_request'){
+      const prev = clients.get(d.userId);
+      paymentRequests.set(d.userId, {conn: conn || (prev && prev.conn) || null, info: d, time: new Date().toLocaleTimeString()});
+      renderPayments();
+    }else if(d.type==='violation'){
+      addAlert(d);
+    }
+  }
+
+  hqChannel.onmessage = e => handleHqMessage(e.data, null);
+
+  function syncFromPresenceStorage(){
+    try{
+      const raw=lsGet('fa_hq_presence_bus');
+      if(!raw)return;
+      const map=JSON.parse(raw);
+      const now=Date.now();
+      let changed=false;
+      for(const [uid, entry] of Object.entries(map)){
+        if(entry && entry.info && (now - (entry.ts||0) < 12000)){
+          const prev=clients.get(uid);
+          clients.set(uid,{conn:(prev&&prev.conn)||null,info:Object.assign({},(prev&&prev.info)||{},entry.info),lastSeen:Math.max(entry.ts||0,(prev&&prev.lastSeen)||0)});
+          changed=true;
+        }
+      }
+      if(changed) renderClients();
+    }catch(e){}
+  }
+  window.addEventListener('storage',e=>{if(e.key==='fa_hq_presence_bus')syncFromPresenceStorage();});
+
+  setInterval(()=>{
+    syncFromPresenceStorage();
+    const now = Date.now();
+    let changed = false;
+    for(const [id, c] of clients.entries()){
+      const peerOpen = !!(c.conn && c.conn.open);
+      if(!peerOpen && (now - (c.lastSeen || 0) > 12000)){
+        clients.delete(id);
+        changed = true;
+      }
+    }
+    if(changed) renderClients();
+  }, 3000);
+
+  function initHQ(){
+    if(hqPeer){try{hqPeer.destroy();}catch(e){}}
+    const st=document.getElementById('hq-status');
+    syncFromPresenceStorage();hqChannel.postMessage({type:'hq_ready'});
+    hqPeer=new Peer(ADMIN_PEER_ID,PEER_CONFIG);
+    hqPeer.on('open',()=>{st.className='pill ok';st.textContent='🟢 Central Online (Recebendo Cadastros)';hqChannel.postMessage({type:'hq_ready'});});
+    hqPeer.on('connection',conn=>{
+      conn.on('open',()=>{try{conn.send({type:'hq_ready'});}catch(e){}});
+      conn.on('data',d=>handleHqMessage(d, conn));
+      conn.on('close',()=>{
+        for(const [id,c] of clients.entries()){
+          if(c.conn===conn && (Date.now()-(c.lastSeen||0) > 5000)) clients.delete(id);
+        }
+        renderClients();
+      });
+      conn.on('error',()=>{
+        for(const [id,c] of clients.entries()){
+          if(c.conn===conn && (Date.now()-(c.lastSeen||0) > 5000)) clients.delete(id);
+        }
+        renderClients();
+      });
+    });
+    hqPeer.on('disconnected',()=>{st.className='pill';st.textContent='🟡 Reconectando HQ...';try{hqPeer.reconnect();}catch(e){}});
+    hqPeer.on('error',err=>{
+      if(err && err.type === 'unavailable-id'){
+        st.className='pill ok';
+        st.textContent='🟢 Central Ativa (Sincronizada)';
+      }else{
+        st.className='pill';
+        st.textContent='🔴 A reconectar HQ...';
+        setTimeout(()=>{ if(document.getElementById('login-screen').classList.contains('hidden')) initHQ(); }, 2500);
+      }
+    });
+  }
+  function reconnectHQ(){initHQ();}
+
+  let blockedClients = (function(){try{const r=lsGet('fa_blocked_clients_v1');return r?JSON.parse(r):{};}catch(e){return {};}})();
+  function saveBlockedClients(){lsSet('fa_blocked_clients_v1',JSON.stringify(blockedClients));}
+
+  function renderPayments(){
+    document.getElementById('pay-count').textContent=paymentRequests.size;
+    const box=document.getElementById('payments-list');
+    if(!paymentRequests.size){box.innerHTML='<div style="color:#64748b;font-size:12.5px;padding:10px">Nenhum pedido de pagamento pendente.</div>';return;}
+    box.innerHTML=Array.from(paymentRequests.entries()).map(([id,p])=>{
+      const i=p.info;
+      const pm=Number(i.planMonths)||1;
+      const pl=PLAN_CATALOG[pm]||PLAN_CATALOG[1];
+      return `<div class="client-row pay-req">
+        <div class="row-top">
+          <strong>💳 ${i.fullname||'Cliente'} (${i.email||'Sem email'})</strong>
+          <span class="tag pending">${pl.label} • ${pl.price.toLocaleString('pt-PT')} MT • ${p.time}</span>
+        </div>
+        <div style="color:#cbd5e1">📱 WhatsApp: <strong style="color:#4ade80">${i.whatsapp||'Não informado'}</strong> • 🏢 Instituição: <strong>${i.inst||'N/A'}</strong> • 📍 ${buildFullGeoLine(i)}</div>
+        <div class="actions">
+          <button type="button" style="background:#16a34a;color:#fff" onclick="approveClientPayment('${id}',${pm})">✅ Aprovar ${pl.label} (${pl.price.toLocaleString('pt-PT')} MT)</button>
+          <button type="button" style="background:#2563eb;color:#fff" onclick="fillGeneratorFromClient('${(i.fullname||'').replace(/'/g,"\\'")}','${(i.email||'').replace(/'/g,"\\'")}',${pm})">🔑 Gerar / Enviar por Email</button>
+          <button type="button" style="background:#dc2626;color:#fff" onclick="paymentRequests.delete('${id}');renderPayments()">✕ Recusar</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function approveClientPayment(id, monthsOverride=null){
+    const p=paymentRequests.get(id)||clients.get(id); if(!p)return;
+    const email=(p.info&&p.info.email)||'cliente@zion.local';
+    let months = monthsOverride || (p.info && Number(p.info.planMonths)) || Number((document.getElementById('gen-plan')||{}).value) || 1;
+    if(!monthsOverride && !paymentRequests.has(id)){
+      const ans=prompt('Escolha o plano em meses (1 = Mensal 1.500 MT, 3 = Trimestral 4.500 MT, 6 = Semestral 9.000 MT, 12 = Anual 18.000 MT):','1');
+      if(ans===null)return;
+      months=[1,3,6,12].includes(Number(ans))?Number(ans):1;
+    }
+    const gen=buildCodeForEmail(email, months);
+    const payload={type:'approve_payment',targetUserId:id,exp:gen.exp,code:gen.code,message:`Pagamento confirmado (${gen.plan.label})! Licença ativa até ${gen.dateStr} (${gen.days} dias).`};
+    let sent=false;
+    if(p.conn&&p.conn.open){try{p.conn.send(payload);sent=true;}catch(e){}}
+    try{hqChannel.postMessage(payload);sent=true;}catch(e){}
+    if(blockedClients[id]){delete blockedClients[id];saveBlockedClients();renderBlockedClients();}
+    paymentRequests.delete(id); renderPayments();
+    if(sent){
+      alert(`✅ ${gen.plan.label} liberado para ${p.info.fullname||id} até ${gen.dateStr} (${gen.days} dias)!\nCódigo exclusivo: ${gen.code}`);
+    }else{
+      alert('O cliente fechou a página. Use o Gerador de Códigos acima com o email dele.');
+    }
+  }
+
+  function fillGeneratorFromClient(name,email,months=1){
+    document.getElementById('gen-client-name').value=name;
+    document.getElementById('gen-client-email').value=email;
+    const sel=document.getElementById('gen-plan');
+    if(sel && PLAN_CATALOG[months]) sel.value=String(months);
+    generateEmailBoundCode();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function renderClients(){
+    document.getElementById('online-count').textContent=clients.size;
+    const list=document.getElementById('clients-list');
+    if(!clients.size){list.innerHTML='<div style="color:#64748b;font-size:12.5px;padding:10px">Nenhum cliente online neste momento.</div>';return;}
+    list.innerHTML=Array.from(clients.entries()).map(([id,c])=>{
+      const i=c.info;
+      return `<div class="client-row">
+        <div class="row-top">
+          <strong>👤 ${i.fullname||id} <span style="color:#93c5fd">(${i.email||'Sem email'})</span></strong>
+          <span class="tag ${i.mode==='TESTE'?'trial':'paid'}">${i.mode||'PAGO'} • ⏳ ${i.daysLeft||0} dia(s) restante(s)</span>
+        </div>
+        <div style="color:#94a3b8">📱 WhatsApp: <strong style="color:#4ade80">${i.whatsapp||'Não informado'}</strong> • 🏢 ${i.inst||'Sem instituição'} • 🔑 ${i.code||'N/A'} • 📍 <strong style="color:#e2e8f0">${buildFullGeoLine(i)}</strong></div>
+        <div class="actions">
+          <button type="button" style="background:#16a34a;color:#fff" onclick="approveClientPayment('${id}')">✅ Liberar Plano</button>
+          <button type="button" style="background:#0ea5e9;color:#fff" onclick="fillGeneratorFromClient('${(i.fullname||'').replace(/'/g,"\\'")}','${(i.email||'').replace(/'/g,"\\'")}',1)">📧 Gerar / Email</button>
+          <button type="button" style="background:#2563eb;color:#fff" onclick="notifyClient('${id}')">💬 Notificar</button>
+          <button type="button" style="background:#dc2626;color:#fff" onclick="kickClient('${id}')">🚫 Bloquear / Pausar</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderBlockedClients(){
+    const box=document.getElementById('blocked-list');
+    if(!box)return;
+    const entries=Object.entries(blockedClients);
+    if(!entries.length){box.innerHTML='<div style="color:#64748b;font-size:12.5px;padding:10px">Nenhum cliente bloqueado ou pausado.</div>';return;}
+    box.innerHTML=entries.map(([id,b])=>`
+      <div class="client-row fraud">
+        <div class="row-top">
+          <strong>⛔ ${b.fullname||id} <span style="color:#93c5fd">(${b.email||'Sem email'})</span></strong>
+          <span class="tag alert">⏸️ Pausado com ${b.daysLeft||0} dia(s) congelado(s) • ${b.blockedAt||''}</span>
+        </div>
+        <div style="color:#cbd5e1">Motivo: <strong>${b.reason||'Pausado pelo administrador'}</strong> • 📱 WhatsApp: <strong style="color:#4ade80">${b.whatsapp||'Não informado'}</strong> • 🏢 ${b.inst||'N/A'}</div>
+        <div class="actions">
+          <button type="button" style="background:#16a34a;color:#fff" onclick="resumeBlockedClient('${id}')">▶️ Retomar de Onde Parou (+${Math.max(1,Number(b.daysLeft)||1)} dia(s))</button>
+          <button type="button" style="background:#334155;color:#fff" onclick="delete blockedClients['${id}'];saveBlockedClients();renderBlockedClients()">🗑️ Remover</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function notifyClient(id){const c=clients.get(id);if(!c)return;const msg=prompt('Escreva a notificação para exibir na tela deste cliente:');if(msg){const p={type:'admin_alert',targetUserId:id,message:msg};if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}try{hqChannel.postMessage(p);}catch(e){}}}
+
+  function kickClient(id){
+    const c=clients.get(id);
+    const info=(c&&c.info)||{userId:id,fullname:id,email:'',inst:'',daysLeft:0,mode:'PAGO'};
+    const reason=prompt('Motivo do bloqueio / pausa (os dias restantes do cliente serão guardados para poder retomar depois):','Conta pausada temporariamente pelo administrador.');
+    if(reason===null)return;
+    const frozenDays=Math.max(0, Number(info.daysLeft)||0);
+    blockedClients[id]={
+      userId:id,
+      fullname:info.fullname||id,
+      email:info.email||'',
+      whatsapp:info.whatsapp||'',
+      inst:info.inst||'',
+      mode:info.mode||'PAGO',
+      daysLeft:frozenDays,
+      reason:reason||'Pausado pelo administrador',
+      blockedAt:new Date().toLocaleString('pt-PT')
+    };
+    saveBlockedClients();
+    renderBlockedClients();
+    const p={type:'kick',targetUserId:id,reason,frozenDays};
+    if(c&&c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}
+    try{hqChannel.postMessage(p);}catch(e){}
+    clients.delete(id);
+    renderClients();
+  }
+
+  function resumeBlockedClient(id){
+    const b=blockedClients[id]; if(!b)return;
+    const frozen=Math.max(1, Number(b.daysLeft)||1);
+    const targetDate=new Date();
+    targetDate.setDate(targetDate.getDate()+frozen);
+    const email=b.email||'cliente@zion.local';
+    const gen=buildCodeForDate(email, targetDate);
+    const payload={
+      type:'unblock_resume',
+      targetUserId:id,
+      exp:gen.exp,
+      code:gen.code,
+      mode:b.mode==='TESTE'?'TESTE':'PAGO',
+      daysRestored:frozen,
+      message:`Acesso retomado por Farid Agimo a partir de onde parou! Restam ${frozen} dia(s) (até ${gen.dateStr}).`
+    };
+    const online=clients.get(id);
+    if(online&&online.conn&&online.conn.open){try{online.conn.send(payload);}catch(e){}}
+    try{hqChannel.postMessage(payload);}catch(e){}
+    delete blockedClients[id];
+    saveBlockedClients();
+    renderBlockedClients();
+    safeCopyText(gen.code, `▶️ Cliente ${b.fullname||id} retomado com ${frozen} dia(s) restante(s) (até ${gen.dateStr})!\n\nSe ele estiver online, desbloqueia automaticamente.\nSe estiver offline, envie este código de retomada (já copiado):\n${gen.code}`);
+  }
+  function broadcastGlobalSystemMode(){const mode=document.getElementById('global-mode').value,msg=document.getElementById('global-msg').value.trim();lsSet('fa_global_mode',mode);lsSet('fa_global_msg',msg);const p={type:'sys_state',mode,message:msg};clients.forEach(c=>{if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}});try{hqChannel.postMessage(p);}catch(e){}document.getElementById('global-status-txt').textContent=`✅ Estado "${mode}" enviado para ${clients.size} cliente(s) online!`;}
+  function addAlert(d){const box=document.getElementById('alerts-list');if(box.textContent.includes('Nenhuma tentativa'))box.innerHTML='';const div=document.createElement('div');div.className='client-row fraud';div.innerHTML=`<div class="row-top"><strong style="color:#fca5a5">🚨 ${d.reason}</strong><span class="tag alert">${new Date().toLocaleTimeString()}</span></div><div style="color:#cbd5e1">Cliente: <strong>${d.fullname||d.userId}</strong> (${d.email||'N/A'}) • 📍 ${buildFullGeoLine(d)}</div><div class="actions"><button type="button" style="background:#dc2626;color:#fff" onclick="kickClient('${d.userId}')">🚫 Bloquear Agora</button></div>`;box.prepend(div);}
+  function clearAlerts(){document.getElementById('alerts-list').innerHTML='<div style="color:#64748b;font-size:12.5px;padding:10px">Alertas limpos.</div>';}
+</script>
+</body>
+</html>
