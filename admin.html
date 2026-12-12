@@ -298,6 +298,61 @@
       out.textContent='❌ Frase chave incorreta. Pista: começa por "' + RECOVERY_KEY_PHRASE[0] + '" e termina por "' + RECOVERY_KEY_PHRASE[RECOVERY_KEY_PHRASE.length-1] + '" (' + makeEdgeHint(RECOVERY_KEY_PHRASE) + ').';
     }
   }
+  const WS_SERVER_URL = "wss://https://farid-agimo-lower.onrender.com"; // 
+  let wsSocket = null;
+  let wsReconnectTimer = null;
+
+  function sendWsPayload(obj){
+    try{
+      if(wsSocket && wsSocket.readyState === WebSocket.OPEN){
+        wsSocket.send(JSON.stringify(obj));
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+
+  function initAdminWebSocket(){
+    if(!WS_SERVER_URL || WS_SERVER_URL.indexOf("SEU-SERVICO") !== -1) return;
+    clearTimeout(wsReconnectTimer);
+    try{
+      if(wsSocket && (wsSocket.readyState === WebSocket.OPEN || wsSocket.readyState === WebSocket.CONNECTING)) return;
+      wsSocket = new WebSocket(WS_SERVER_URL);
+      wsSocket.onopen = function(){
+        const st = document.getElementById('hq-status');
+        if(st && document.getElementById('login-screen').classList.contains('hidden')){
+          st.className = 'pill ok';
+          st.textContent = '🟢 Central Online (WebSocket + HQ)';
+        }
+        sendWsPayload({
+          type: 'register',
+          role: 'admin',
+          adminId: ADMIN_PEER_ID,
+          timestamp: Date.now()
+        });
+      };
+      wsSocket.onmessage = function(event){
+        try{
+          const raw = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if(!raw || typeof raw !== 'object') return;
+          const payload = raw.payload || raw.data || raw;
+          if(payload && payload.type){
+            handleHqMessage(payload, null);
+          }
+        }catch(e){}
+      };
+      wsSocket.onclose = function(){
+        wsSocket = null;
+        wsReconnectTimer = setTimeout(initAdminWebSocket, 3000);
+      };
+      wsSocket.onerror = function(){
+        try{ if(wsSocket) wsSocket.close(); }catch(e){}
+      };
+    }catch(e){
+      wsReconnectTimer = setTimeout(initAdminWebSocket, 4000);
+    }
+  }
+
   const SECRET_SALT=atob("RkFSSUQgQUdJTU8gTE9XRVJTIDIwMjY=");
   const ADMIN_PEER_ID="farid-agimo-lowers-hq-2026";
   const PEER_CONFIG={host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0,pingInterval:2000,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun3.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
@@ -321,7 +376,7 @@
 
   function norm(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
   function toggleSecQuestions(show){document.getElementById('pass-box').style.display=show?'none':'block';document.getElementById('sec-box').style.display=show?'block':'none';}
-  function unlockAdmin(){lsSet('fa_adm_fails','0');const mLbl=document.getElementById('central-master-code-lbl');if(mLbl)mLbl.textContent=getActiveMasterCode();document.getElementById('login-screen').classList.add('hidden');updatePlanSummary();renderBlockedClients();initHQ();}
+  function unlockAdmin(){lsSet('fa_adm_fails','0');const mLbl=document.getElementById('central-master-code-lbl');if(mLbl)mLbl.textContent=getActiveMasterCode();document.getElementById('login-screen').classList.add('hidden');updatePlanSummary();renderBlockedClients();initHQ();initAdminWebSocket();}
 
   function loginAdmin(){
     const v=document.getElementById('adm-pass').value.trim();
@@ -589,7 +644,7 @@
       }
     });
   }
-  function reconnectHQ(){initHQ();}
+  function reconnectHQ(){initHQ();initAdminWebSocket();}
 
   let blockedClients = (function(){try{const r=lsGet('fa_blocked_clients_v1');return r?JSON.parse(r):{};}catch(e){return {};}})();
   function saveBlockedClients(){lsSet('fa_blocked_clients_v1',JSON.stringify(blockedClients));}
@@ -611,7 +666,7 @@
         <div class="actions">
           <button type="button" style="background:#16a34a;color:#fff" onclick="approveClientPayment('${id}',${pm})">✅ Aprovar ${pl.label} (${pl.price.toLocaleString('pt-PT')} MT)</button>
           <button type="button" style="background:#2563eb;color:#fff" onclick="fillGeneratorFromClient('${(i.fullname||'').replace(/'/g,"\\'")}','${(i.email||'').replace(/'/g,"\\'")}',${pm})">🔑 Gerar / Enviar por Email</button>
-          <button type="button" style="background:#dc2626;color:#fff" onclick="paymentRequests.delete('${id}');renderPayments()">✕ Recusar</button>
+          <button type="button" style="background:#dc2626;color:#fff" onclick="sendWsPayload({type:'payment_rejected',targetUserId:'${id}'});paymentRequests.delete('${id}');renderPayments()">✕ Recusar</button>
         </div>
       </div>`;
     }).join('');
@@ -631,6 +686,7 @@
     let sent=false;
     if(p.conn&&p.conn.open){try{p.conn.send(payload);sent=true;}catch(e){}}
     try{hqChannel.postMessage(payload);sent=true;}catch(e){}
+    if(sendWsPayload(payload)){sent=true;}
     if(blockedClients[id]){delete blockedClients[id];saveBlockedClients();renderBlockedClients();}
     paymentRequests.delete(id); renderPayments();
     if(sent){
@@ -690,7 +746,7 @@
       </div>`).join('');
   }
 
-  function notifyClient(id){const c=clients.get(id);if(!c)return;const msg=prompt('Escreva a notificação para exibir na tela deste cliente:');if(msg){const p={type:'admin_alert',targetUserId:id,message:msg};if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}try{hqChannel.postMessage(p);}catch(e){}}}
+  function notifyClient(id){const c=clients.get(id);if(!c)return;const msg=prompt('Escreva a notificação para exibir na tela deste cliente:');if(msg){const p={type:'admin_alert',targetUserId:id,message:msg};if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}try{hqChannel.postMessage(p);}catch(e){}sendWsPayload(p);}}
 
   function kickClient(id){
     const c=clients.get(id);
@@ -714,6 +770,7 @@
     const p={type:'kick',targetUserId:id,reason,frozenDays};
     if(c&&c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}
     try{hqChannel.postMessage(p);}catch(e){}
+    sendWsPayload(p);
     clients.delete(id);
     renderClients();
   }
@@ -737,12 +794,13 @@
     const online=clients.get(id);
     if(online&&online.conn&&online.conn.open){try{online.conn.send(payload);}catch(e){}}
     try{hqChannel.postMessage(payload);}catch(e){}
+    sendWsPayload(payload);
     delete blockedClients[id];
     saveBlockedClients();
     renderBlockedClients();
     safeCopyText(gen.code, `▶️ Cliente ${b.fullname||id} retomado com ${frozen} dia(s) restante(s) (até ${gen.dateStr})!\n\nSe ele estiver online, desbloqueia automaticamente.\nSe estiver offline, envie este código de retomada (já copiado):\n${gen.code}`);
   }
-  function broadcastGlobalSystemMode(){const mode=document.getElementById('global-mode').value,msg=document.getElementById('global-msg').value.trim();lsSet('fa_global_mode',mode);lsSet('fa_global_msg',msg);const p={type:'sys_state',mode,message:msg};clients.forEach(c=>{if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}});try{hqChannel.postMessage(p);}catch(e){}document.getElementById('global-status-txt').textContent=`✅ Estado "${mode}" enviado para ${clients.size} cliente(s) online!`;}
+  function broadcastGlobalSystemMode(){const mode=document.getElementById('global-mode').value,msg=document.getElementById('global-msg').value.trim();lsSet('fa_global_mode',mode);lsSet('fa_global_msg',msg);const p={type:'sys_state',mode,message:msg};clients.forEach(c=>{if(c.conn&&c.conn.open)try{c.conn.send(p);}catch(e){}});try{hqChannel.postMessage(p);}catch(e){}sendWsPayload(p);document.getElementById('global-status-txt').textContent=`✅ Estado "${mode}" enviado para ${clients.size} cliente(s) online!`;}
   function addAlert(d){const box=document.getElementById('alerts-list');if(box.textContent.includes('Nenhuma tentativa'))box.innerHTML='';const div=document.createElement('div');div.className='client-row fraud';div.innerHTML=`<div class="row-top"><strong style="color:#fca5a5">🚨 ${d.reason}</strong><span class="tag alert">${new Date().toLocaleTimeString()}</span></div><div style="color:#cbd5e1">Cliente: <strong>${d.fullname||d.userId}</strong> (${d.email||'N/A'}) • 📍 ${buildFullGeoLine(d)}</div><div class="actions"><button type="button" style="background:#dc2626;color:#fff" onclick="kickClient('${d.userId}')">🚫 Bloquear Agora</button></div>`;box.prepend(div);}
   function clearAlerts(){document.getElementById('alerts-list').innerHTML='<div style="color:#64748b;font-size:12.5px;padding:10px">Alertas limpos.</div>';}
 </script>

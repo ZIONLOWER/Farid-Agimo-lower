@@ -630,6 +630,83 @@
   function safeCopyText(val,msg){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(val).then(function(){if(msg)alert(msg);}).catch(function(){fallbackCopy(val,msg);});return;}}catch(e){}fallbackCopy(val,msg);}
   function fallbackCopy(val,msg){try{const ta=document.createElement('textarea');ta.value=val;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');ta.remove();if(msg)alert(msg);}catch(e){if(msg)alert(msg+'\n'+val);}}
 
+  const WS_SERVER_URL = "wss://SEU-SERVICO.onrender.com"; // Substitua pelo link real do seu serviço WebSocket
+  let wsClientSocket = null;
+  let wsClientReconnectTimer = null;
+
+  function sendClientWs(obj){
+    try{
+      if(wsClientSocket && wsClientSocket.readyState === WebSocket.OPEN){
+        wsClientSocket.send(JSON.stringify(obj));
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+
+  function registerClientWebSocket(){
+    if(!wsClientSocket || wsClientSocket.readyState !== WebSocket.OPEN) return;
+    const room = (typeof myKey !== 'undefined' && myKey) ? myKey : 'defaultkey';
+    const clientId = (typeof myUserId !== 'undefined' && myUserId) ? myUserId : ('CLI-' + room);
+    sendClientWs({
+      type: 'register',
+      role: 'client',
+      room: room,
+      roomId: room,
+      clientId: clientId,
+      userId: clientId,
+      fullname: lsGet('fa_fullname') || '',
+      email: lsGet('fa_email') || '',
+      timestamp: Date.now()
+    });
+  }
+
+  function connectClientWebSocket(){
+    if(!WS_SERVER_URL || WS_SERVER_URL.indexOf("SEU-SERVICO") !== -1) return;
+    clearTimeout(wsClientReconnectTimer);
+    try{
+      if(wsClientSocket && (wsClientSocket.readyState === WebSocket.OPEN || wsClientSocket.readyState === WebSocket.CONNECTING)) return;
+      wsClientSocket = new WebSocket(WS_SERVER_URL);
+      wsClientSocket.onopen = function(){
+        registerClientWebSocket();
+        const cur = (typeof lastLiveState !== 'undefined' && lastLiveState) ? lastLiveState : (typeof collectDraftState === 'function' ? collectDraftState() : null);
+        if(cur){
+          sendClientWs({
+            type: 'obs_state',
+            room: myKey,
+            clientId: myUserId,
+            _stamp: Date.now(),
+            _key: myKey,
+            _payload: cur
+          });
+        }
+      };
+      wsClientSocket.onmessage = function(event){
+        try{
+          const raw = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if(!raw || typeof raw !== 'object') return;
+          if(raw.type === 'admin_alert' || raw.type === 'kick' || raw.type === 'unblock_resume' || raw.type === 'sys_state' || raw.type === 'approve_payment'){
+            if(typeof handleHqIncoming === 'function') handleHqIncoming(raw);
+            return;
+          }
+          if(raw._payload || raw._draft || raw._req || raw._closeObs || raw.type === 'obs_state' || raw.type === 'mobile_preview'){
+            const env = raw._payload ? raw : (raw.data || raw);
+            if(typeof applyIncoming === 'function') applyIncoming(env, null);
+          }
+        }catch(e){}
+      };
+      wsClientSocket.onclose = function(){
+        wsClientSocket = null;
+        wsClientReconnectTimer = setTimeout(connectClientWebSocket, 3000);
+      };
+      wsClientSocket.onerror = function(){
+        try{ if(wsClientSocket) wsClientSocket.close(); }catch(e){}
+      };
+    }catch(e){
+      wsClientReconnectTimer = setTimeout(connectClientWebSocket, 4000);
+    }
+  }
+
   const SECRET_SALT=atob("RkFSSUQgQUdJTU8gTE9XRVJTIDIwMjY=");
   const ADMIN_PEER_ID="farid-agimo-lowers-hq-2026";
   const MASTER_UNIVERSAL_CODE="Deuseamor123";
@@ -898,6 +975,8 @@ let myLocation=formatDetailedLocation();
 
   let _hqConnecting = false;
   function sendHelloToCentral(){
+    connectClientWebSocket();
+    registerClientWebSocket();
     if(document.documentElement.classList.contains('obs-clean'))return;
     const payload = buildPresencePayload('hello');
     try{hqBridgeChannel.postMessage(payload);}catch(e){}
@@ -1215,6 +1294,7 @@ let myLocation=formatDetailedLocation();
     };
 
     try { if (typeof hqBridgeChannel !== 'undefined') hqBridgeChannel.postMessage(reqPayload); } catch (e) {}
+    try { sendClientWs(Object.assign({ room: (typeof myKey !== 'undefined' ? myKey : 'defaultkey') }, reqPayload)); } catch (e) {}
     try { if (typeof adminConn !== 'undefined' && adminConn && adminConn.open) adminConn.send(reqPayload); } catch (e) {}
 
     setAuthMessage('✅ Pedido enviado à Central! Assim que o administrador aceitar, o acesso abre automaticamente.', true);
@@ -1593,6 +1673,7 @@ let myLocation=formatDetailedLocation();
 
   function sendStateToAll(s){
     const env={_stamp:Date.now(),_key:myKey,_payload:s};
+    sendClientWs({type:'obs_state',room:myKey,roomId:myKey,clientId:myUserId,userId:myUserId,...env});
     try{lsSet(getLiveStorageKey(myKey),JSON.stringify(s));if(syncChannel)syncChannel.postMessage(env);}catch(e){}
     if(!serverEnabled)return;
     hostConns=hostConns.filter(c=>c&&c.open);
@@ -2476,6 +2557,7 @@ let myLocation=formatDetailedLocation();
   let mobileDraftTimer=null;
   function sendDraftToStudio(d){
     const env={_stamp:Date.now(),_key:myKey,_draft:d};
+    sendClientWs({type:'mobile_preview',room:myKey,roomId:myKey,clientId:myUserId,userId:myUserId,...env});
     try{if(syncChannel)syncChannel.postMessage(env);}catch(e){}
     if(clientConn&&clientConn.open){try{clientConn.send(env);}catch(e){}}
   }
@@ -3270,6 +3352,8 @@ let myLocation=formatDetailedLocation();
     }
 
     if(vk||ck)connectAsPeerNode(myKey);else startAsHost(myKey);
+    connectClientWebSocket();
+    registerClientWebSocket();
     applyTopbarAutoHideUI(topbarAutoHide);
     resizeStages();
   };
